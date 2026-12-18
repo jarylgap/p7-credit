@@ -1,0 +1,26 @@
+column,type,meaning,allowed_values,recodes,protected
+ID,int,Row key (original UCI ID),unique 1..30000,,False
+LIMIT_BAL,int,Credit limit in NT dollars (incl. family credit),>0,,False
+SEX,int,Gender,"1=male, 2=female",,True
+EDUCATION,int,Education,"1=graduate school, 2=university, 3=high school, 4=other","0,5,6 -> 4 (undocumented codes)",True
+MARRIAGE,int,Marital status,"1=married, 2=single, 3=other",0 -> 3 (undocumented code),True
+AGE,int,Age in years,21..79,,True
+PAY_0,int,Repayment status Sep 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
+PAY_2,int,Repayment status Aug 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
+PAY_3,int,Repayment status Jul 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
+PAY_4,int,Repayment status Jun 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
+PAY_5,int,Repayment status May 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
+PAY_6,int,Repayment status Apr 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
+BILL_AMT1,int,Bill statement amount Sep 2005 (NT$),any int (negatives = credit balance),,False
+BILL_AMT2,int,Bill statement amount Aug 2005 (NT$),any int (negatives = credit balance),,False
+BILL_AMT3,int,Bill statement amount Jul 2005 (NT$),any int (negatives = credit balance),,False
+BILL_AMT4,int,Bill statement amount Jun 2005 (NT$),any int (negatives = credit balance),,False
+BILL_AMT5,int,Bill statement amount May 2005 (NT$),any int (negatives = credit balance),,False
+BILL_AMT6,int,Bill statement amount Apr 2005 (NT$),any int (negatives = credit balance),,False
+PAY_AMT1,int,Amount paid Sep 2005 (NT$),>=0,,False
+PAY_AMT2,int,Amount paid Aug 2005 (NT$),>=0,,False
+PAY_AMT3,int,Amount paid Jul 2005 (NT$),>=0,,False
+PAY_AMT4,int,Amount paid Jun 2005 (NT$),>=0,,False
+PAY_AMT5,int,Amount paid May 2005 (NT$),>=0,,False
+PAY_AMT6,int,Amount paid Apr 2005 (NT$),>=0,,False
+default,int,Label: default payment next month (Oct 2005),0/1,renamed from Y,False
