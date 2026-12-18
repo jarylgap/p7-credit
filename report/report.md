@@ -10,14 +10,14 @@ Every number cites its file in brackets; nothing was recomputed. The chosen "wit
 
 The test set (n = 6,000) was opened once [test_access_log.txt]. The Brier score of the XGBoost rows is for the calibrated PD, out-of-sample on test (the calibrator was fitted on validation) [results_test.csv: brier_basis].
 
-| Model | Version | AUC | KS | Brier | Approval rate |
-|---|---|---|---|---|---|
-| WoE scorecard (baseline) | without | 0.7700 | 0.4266 | 0.1356 | 53.75% |
-| WoE scorecard (baseline) | with | 0.7709 | 0.4276 | 0.1356 | 57.82% |
-| XGBoost | without | 0.7893 | 0.4428 | 0.1328 | 53.70% |
-| XGBoost | with | 0.7915 | 0.4483 | 0.1318 | 58.92% |
+| Model | Version | AUC | KS | Brier |
+|---|---|---|---|---|
+| WoE scorecard (baseline) | without | 0.7700 | 0.4266 | 0.1356 |
+| WoE scorecard (baseline) | with | 0.7709 | 0.4276 | 0.1356 |
+| XGBoost | without | 0.7893 | 0.4428 | 0.1328 |
+| XGBoost | with | 0.7915 | 0.4483 | 0.1318 |
 
-[results_test.csv, rows with row_type = main; columns AUC, KS, Brier, approval_rate]
+[results_test.csv, rows with row_type = main; columns AUC, KS, Brier. Approval rates are in the table of section 1.2.]
 
 Paired bootstrap (1,000 client draws, seed 42, percentile interval), XGBoost minus scorecard [results_test.csv: AUC_diff_ci95_low, AUC_diff_ci95_high, bootstrap]:
 
@@ -32,11 +32,9 @@ No bootstrap draw had a difference at or below zero [results_test.csv: AUC_diff_
 
 With versus without, as measured only: AUC +0.0009 (scorecard) and +0.0022 (XGBoost), no confidence interval, neither version called better [results_test.csv: rows "with minus without"; g4_report_cautions.csv: "with vs without"]. The with/without XGBoost Brier difference is not cited (different calibrators) [results_test.csv: note, row 11].
 
-**Calibration.** Figure 1 shows observed default rate against mean predicted PD in 10 quantile bins on test for the four models. All four lie close to the diagonal.
-
 <p><img src="../figures/calibration_plot.png" alt="Calibration on test" width="49%"> <img src="../figures/shap_global_importance.png" alt="SHAP importance" width="49%"></p>
 
-*Figure 1 (left). Calibration on test, n = 6,000 [figures/calibration_plot.png]. Figure 2 (right). Mean absolute SHAP value, XGBoost "without", test n = 6,000 [figures/shap_global_importance.png].*
+*Figure 1 (left). Calibration on test, n = 6,000: observed default rate against mean predicted PD in 10 quantile bins for the four models; all four lie close to the diagonal [figures/calibration_plot.png]. Figure 2 (right). Mean absolute SHAP value, XGBoost "without", test n = 6,000 [figures/shap_global_importance.png].*
 
 ### 1.2 Expected loss and approval rates
 
@@ -70,7 +68,7 @@ Gaps are among groups with n >= 300, against a named reference group (highest ap
 
 [fairness_table.csv, version without, columns n, approval_gap_vs_best_n300, in points]
 
-Reading: the groups are not approved at equal rates. For the XGBoost model the largest gaps are 12.0 points (high school), 9.2 points (20s) and 8.8 points (50+). The equal-opportunity gap (approval rate among clients who repaid, tpr_repaid) points the same way: -11.8 points for high school, -9.0 for the 20s and -8.0 for 50+ [fairness_table.csv: eo_gap_vs_best_n300]. For the scorecard the education gaps are larger (-15.4 high school, -11.0 university). In "with" XGBoost the 50+ gap is -13.1 points [fairness_table.csv: version with]. The groups also differ in observed default rate on test (graduate school 19.2%, high school 26.5%) [fairness_table.csv: default_rate], so an approval gap alone proves neither unequal nor equal treatment.
+The equal-opportunity gap (approval rate among clients who repaid, tpr_repaid) points the same way: -11.8 points for high school, -9.0 for the 20s and -8.0 for 50+ [fairness_table.csv: eo_gap_vs_best_n300]. In "with" XGBoost the 50+ gap is -13.1 points [fairness_table.csv: version with]. The groups also differ in observed default rate on test (graduate school 19.2%, high school 26.5%) [fairness_table.csv: default_rate], so an approval gap alone proves neither unequal nor equal treatment.
 
 **No gap in this table has a confidence interval, so we call none significant** [g4_report_cautions.csv: "fairness reference group"]. Other inputs may act as proxies for protected attributes; this was not tested.
 
@@ -90,24 +88,24 @@ Three example decisions from the "without" XGBoost model [example_decisions.csv]
 
 The borderline client was approved and then defaulted; three cases prove nothing about the model. The app's letter to an approved client carries no reasons.
 
-**Global importance.** Figure 2 (above) ranks the inputs of the "without" model by mean absolute SHAP value on test. Worst delay (0.386) and the latest repayment status PAY_0 (0.351) dominate, followed by average utilisation (0.113) [test_run_summary.json: shap_global_mean_abs].
+**Global importance (Figure 2).** Worst delay (0.386) and the latest repayment status PAY_0 (0.351) dominate, followed by average utilisation (0.113) [test_run_summary.json: shap_global_mean_abs].
 
 ## 2. Test design and trials
 
 - **Split.** One cross-section, so a stratified 60/20/20 split on default, seed 42: 18,000 train, 6,000 validation, 6,000 test rows [cleaning_log.csv: split; model_card.json: data; test_run_summary.json: n_rows].
 - **Test used once.** One access-log entry at 2026-12-18T15:54:11, `second_run_override=no` [test_access_log.txt]. The run read 6,000 test IDs, none from another split, matched the frozen ID hash, on a clean git tree, and fitted nothing [test_run_summary.json: ids_read_in_other_splits, test_id_check, git_dirty_files, fitted_anything]. The script refuses a second opening and was first rehearsed on validation (prompt_log.md, rows 13-14).
-- **Trials.** trials_log.csv has 166 rows: 70 scorecard (G2-001 to G2-070) and 96 XGBoost (G3-001 to G3-096) [trials_log.csv: trial_id]. The notes mark 66 SUPERSEDED and keep them unchanged: G2-011 to G2-022, G2-023 to G2-046 (wrong-signed coefficients; SEX/AGE removed by the IV filter) and G3-001 to G3-030 (an earlier paused, never audited run) [trials_log_notes.csv]. The other 100 are G2-001 to G2-010 (round 1, not marked superseded), G2-047 to G2-070 and G3-031 to G3-096 (the rounds used). Crashed and dry runs are noted as not logged.
+- **Trials.** trials_log.csv has 166 rows: 70 scorecard (G2-001 to G2-070) and 96 XGBoost (G3-001 to G3-096) [trials_log.csv: trial_id]. 66 are marked SUPERSEDED and kept: G2-011 to G2-046 (wrong-signed coefficients; SEX/AGE removed by the IV filter) and G3-001 to G3-030 (a paused, never audited run) [trials_log_notes.csv]. The other 100 are G2-001 to G2-010 (round 1, not marked superseded), G2-047 to G2-070 and G3-031 to G3-096. Crashed and dry runs are noted as not logged.
 - **Selection.** Scorecard: L2 logistic regression on WoE, 12 values of C, best validation AUC, ties within 0.0005 to the smallest C; G2-053 (without, 17 features) and G2-065 (with, 19) [results_baseline_val.csv]. XGBoost: 30 random configurations, same for both versions, 5-fold CV AUC on train only [trials_log_notes.csv: G3 round 2]; G3-042 (without: depth 3, 500 trees, CV AUC 0.7866) and G3-092 (with: depth 6, 800 trees, CV AUC 0.7877) [model_card.json].
 - **Calibration rule (the user's decision).** Isotonic or Platt, chosen by the Brier score cross-fitted in 5 folds within validation, because isotonic's plain validation Brier is flattered (in-sample). Without: isotonic 0.136499 against Platt 0.136898. With: isotonic 0.137404 against Platt 0.136881, so Platt; the in-sample Brier would have picked isotonic [trials_log_notes.csv; notes_for_report.csv].
 - **Cut-off rule.** The scorecard cut-off minimises 5 x missed defaults + 1 x wrongly declined on validation. Each XGBoost version takes its scorecard's validation approval rate (54.18% without, 59.12% with) [results_baseline_val.csv] and approves if the raw score is at or below the frozen cut-off (0.1549, 0.1743) [results_test.csv: cutoff]; the calibrated PD is display only. On test, approval moved: 54.18% became 53.75% (scorecard) and 53.70% (XGBoost); 59.12% became 57.82% and 58.92% [g4_report_cautions.csv: "approval drift"].
-- **Isotonic plateau.** The raw-score rule came from the validation plateau found in G3: in "without", 984 validation clients share a calibrated PD of 19.41% (65 approved, 919 declined by raw score), and a calibrated-PD cut-off would approve 68.73% instead of 54.18% [model_card.json: limitations]. The test plateau confirms it: 952 clients at 19.41% (42 approved, 910 declined), and 68.0% instead of 53.7% [test_run_summary.json: plateau.without; g4_report_cautions.csv].
+- **Isotonic plateau.** The raw-score rule came from the G3 validation plateau: 984 "without" clients share a calibrated PD of 19.41% (65 approved, 919 declined by raw score); a calibrated-PD cut-off would approve 68.73% instead of 54.18% [model_card.json: limitations]. Test confirms it: 952 clients at 19.41% (42 approved, 910 declined), 68.0% instead of 53.7% [test_run_summary.json: plateau.without; g4_report_cautions.csv].
 
 ## 3. Data and leakage checks
 
 - **Cleaning.** UCI file, 30,000 clients. EDUCATION 0, 5, 6 recoded to "other" (14, 280, 51 rows); MARRIAGE 0 to "other" (54); repayment codes -2 and 0 kept as categories; no missing cells, no duplicate IDs [cleaning_log.csv]. Train default rate 22.12% [default_rate_by_group.csv].
 - **Features.** Engineered: util_avg_6m, pay_ratio (capped at the train 99th percentile, 5.888456), worst_delay, bill_trend [cleaning_log.csv]. The delayed-month count was dropped (wrong sign, 0.98 rank correlation with worst_delay) and util_latest was dropped (coefficient +0.125, expected negative; util_avg_6m had -0.389) [trials_log_notes.csv; notes_for_report.csv]. Figure 3 shows the default rate by util_latest (later dropped); its U-shape motivated the special bin for utilisation <= 0, which sits on util_avg_6m.
 
-![Default rate by utilisation](../figures/default_by_utilisation.png)
+<p><img src="../figures/default_by_utilisation.png" alt="Default rate by utilisation" width="50%"></p>
 
 *Figure 3. Default rate by util_latest (BILL_AMT1 / LIMIT_BAL) train decile band, train rows, n = 18,000; util_latest was later dropped [figures/default_by_utilisation.png].*
 
@@ -132,7 +130,7 @@ Ten scenarios run in demo mode (no API key) on validation clients: 7 normal (N1 
 - **Validation reused three times** (early stopping, calibration, cut-off), so validation metrics are optimistic; the test pass is the unbiased estimate [model_card.json: limitations].
 - **No confidence intervals on fairness gaps or expected loss**; only the AUC difference has one. No gap is called significant [g4_report_cautions.csv].
 - **The "with" model uses SEX and AGE** (mean absolute SHAP 0.016 and 0.040 among declined) although never shown as reasons; disclose this if "with" is ever shown to users. The chosen model is "without" [g4_report_cautions.csv].
-- **Approval drift, plateau, small groups.** Test approval moved from the validation targets (section 2); 952 test clients share one PD (19.41%), so decisions use the raw score; "other" education (n = 95) supports no conclusion.
+- **Approval drift, plateau, small groups.** See section 2 for drift and the plateau; "other" education (n = 95) supports no conclusion.
 - **Proxy bias and data age.** Removing protected columns does not remove proxies (untested); one 2005 cross-section from Taiwan [model_card.json].
 - **Code hashes.** Logged hashes of run_test.py and reasons.py are of CRLF working copies (core.autocrlf=true); committed blobs hash to c831bc21... and 3d6eff47... [g4_report_cautions.csv].
 - **App not confirmed public.** DEPLOY.md lists post-deploy checks as steps, not results; public access and phone use are not confirmed.
