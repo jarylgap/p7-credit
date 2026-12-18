@@ -30,3 +30,4 @@ pay_ratio,pay_ratio,float,"Engineered from the same client's own Apr-Sep 2005 va
 n_months_delayed,n_months_delayed,int,"Engineered from the same client's own Apr-Sep 2005 values only. count of PAY_0,PAY_2..PAY_6 >= 1",int 0..6,,False
 worst_delay,worst_delay,int,"Engineered from the same client's own Apr-Sep 2005 values only. max(PAY_0,PAY_2..PAY_6) clipped at 0 below",int 0..8,,False
 bill_trend,bill_trend,float,Engineered from the same client's own Apr-Sep 2005 values only. OLS slope of BILL_AMT6..BILL_AMT1 over months 1..6 (oldest to newest) / LIMIT_BAL; positive = bills rising,float,,False
+age_band,age_band,str,"Age band derived from AGE: 20s (21-29), 30s (30-39), 40s (40-49), 50+ (50 and over). Stored in data/clean/protected.parquet only; protected attribute for fairness measurement, never a model input",20s/30s/40s/50+,derived from AGE,True

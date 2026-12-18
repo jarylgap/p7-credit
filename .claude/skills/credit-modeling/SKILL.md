@@ -8,6 +8,12 @@ Inputs: `data/clean/credit.parquet`, `data/clean/split.csv`. Code in `src/`. See
 
 **Trial log.** Every configuration tried (baseline and XGBoost) is one row in the run folder's `trials_log.csv`: `trial_id, model, params_json, val_auc, val_brier, val_ks, timestamp`. Never delete rows. The auditor counts them.
 
+**Features (from 2026-12-18):** the 19 raw non-protected features from `credit.parquet` plus
+the 6 engineered features from `data/clean/features.parquet` (joined on `ID`) = 25. Protected
+values come only from `data/clean/protected.parquet` and only for fairness measurement.
+Utilisation (`util_latest`, `util_avg_6m`) has a U-shaped default rate: in the scorecard it is
+binned and the bins may be non-monotone; never enter it as a straight line.
+
 ## G2 — WoE scorecard baseline
 - Bin each feature on **train** only (monotonic or quantile bins, min 5% per bin), compute WoE/IV on train, apply to validation.
 - Logistic regression on WoE features; tune `C` on validation. Log each trial.

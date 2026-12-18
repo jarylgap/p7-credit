@@ -1,5 +1,5 @@
 """G1 data pipeline: download, clean, split. Run: .venv\\Scripts\\python.exe -m src.data --run-dir <run folder>"""
-import argparse, hashlib, json
+import argparse, hashlib, io, json, os
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -8,7 +8,9 @@ from sklearn.model_selection import train_test_split
 SEED = 42
 ROOT = Path(__file__).resolve().parents[1]
 RAW, CLEAN = ROOT / "data" / "raw", ROOT / "data" / "clean"
-PROTECTED = ["SEX", "AGE", "EDUCATION", "MARRIAGE"]
+SPLIT_SHA = "7542d09850c7d76bb1548f32390c05dc6823e31acb6e47979f1a81415b4093b3"
+TEST_SHA = "6383a8a8c1e0aed9faf0e2c923cef0cc0b4510ad841988cdd4ecdabd440fd0eb"
+PROTECTED = ["SEX", "AGE", "age_band", "EDUCATION", "MARRIAGE"]
 
 def download():
     from ucimlrepo import fetch_ucirepo
@@ -33,11 +35,36 @@ def clean(df, names):
     df.loc[m, "MARRIAGE"] = 3
     return df, rec
 
-def split(df):
-    tr, rest = train_test_split(df, test_size=0.4, stratify=df["default"], random_state=SEED)
-    va, te = train_test_split(rest, test_size=0.5, stratify=rest["default"], random_state=SEED)
+def split(df, seed=SEED):
+    tr, rest = train_test_split(df, test_size=0.4, stratify=df["default"], random_state=seed)
+    va, te = train_test_split(rest, test_size=0.5, stratify=rest["default"], random_state=seed)
     s = pd.concat([tr.assign(split="train"), va.assign(split="validation"), te.assign(split="test")])
     return s[["ID", "split"]].sort_values("ID").reset_index(drop=True)
+
+def split_bytes(sp):
+    """Exact bytes that sp.to_csv(path, index=False) would write on this platform."""
+    buf = io.StringIO(newline=""); sp.to_csv(buf, index=False, lineterminator=os.linesep)
+    return buf.getvalue().encode("utf-8")
+
+def test_id_hash(sp):
+    return hashlib.sha256(",".join(map(str, sorted(sp.loc[sp["split"] == "test", "ID"]))).encode()).hexdigest()
+
+def guard_split(sp, path, split_sha=SPLIT_SHA, test_sha=TEST_SHA):
+    """Check BEFORE writing. Existing split file is FROZEN: never rewritten. Missing file: written once.
+    Raises RuntimeError on any hash mismatch and leaves the file untouched. Returns 'frozen_ok' or 'written'."""
+    path = Path(path); new = split_bytes(sp)
+    new_sha, new_test = hashlib.sha256(new).hexdigest(), test_id_hash(sp)
+    if path.exists():
+        old_sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        if not (new_sha == old_sha == split_sha):
+            raise RuntimeError(f"frozen split mismatch: new={new_sha} file={old_sha} expected={split_sha}; {path} not touched")
+        if new_test != test_sha:
+            raise RuntimeError(f"frozen test-ID hash mismatch: new={new_test} expected={test_sha}; {path} not touched")
+        return "frozen_ok"
+    if new_sha != split_sha or new_test != test_sha:
+        raise RuntimeError("new split does not match frozen hashes; nothing written")
+    path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(new)
+    return "written"
 
 DICT = {
  "ID": ("int", "Row key (original UCI ID)", "unique 1..30000", ""),
@@ -74,6 +101,8 @@ for c, m, a in [
  ("bill_trend", "OLS slope of BILL_AMT6..BILL_AMT1 over months 1..6 (oldest to newest) / LIMIT_BAL; positive = bills rising", "float")]:
     DICT[c] = ("float" if c not in ("n_months_delayed", "worst_delay") else "int", _F + m, a, "")
     READABLE[c] = c
+DICT["age_band"] = ("str", "Age band derived from AGE: 20s (21-29), 30s (30-39), 40s (40-49), 50+ (50 and over). Stored in data/clean/protected.parquet only; protected attribute for fairness measurement, never a model input", "20s/30s/40s/50+", "derived from AGE")
+READABLE["age_band"] = "age_band"
 DICT["ID"] = (DICT["ID"][0], DICT["ID"][1] + ". Protected attributes (SEX, AGE, age_band, EDUCATION, MARRIAGE) live in data/clean/protected.parquet; models must read protected values only from that table, for fairness measurement", *DICT["ID"][2:])
 
 def write_dictionary(df, path):
@@ -87,8 +116,6 @@ def write_dictionary(df, path):
 PAYC = ["PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6"]
 BILLC = [f"BILL_AMT{i}" for i in range(1, 7)]
 PAYAC = [f"PAY_AMT{i}" for i in range(1, 7)]
-SPLIT_SHA = "7542d09850c7d76bb1548f32390c05dc6823e31acb6e47979f1a81415b4093b3"
-TEST_SHA = "6383a8a8c1e0aed9faf0e2c923cef0cc0b4510ad841988cdd4ecdabd440fd0eb"
 
 def age_band(a):
     return pd.cut(a, [0, 29, 39, 49, 200], labels=["20s", "30s", "40s", "50+"]).astype(str)
@@ -125,11 +152,12 @@ def main(run_dir):
     df, rec = clean(raw, names)
     cols_before = list(df.columns)
     CLEAN.mkdir(parents=True, exist_ok=True)
+    sp = split(df)
+    guard_status = guard_split(sp, CLEAN / "split.csv")  # BEFORE any write to data/clean
     df.to_parquet(CLEAN / "credit.parquet", index=False)
-    sp = split(df); sp.to_csv(CLEAN / "split.csv", index=False)
     write_dictionary(df, run / "data_dictionary.csv")
     j = df.merge(sp, on="ID")
-    sha = hashlib.sha256(",".join(map(str, sorted(j.loc[j.split == "test", "ID"]))).encode()).hexdigest()
+    sha = test_id_hash(j)
     split_sha = hashlib.sha256((CLEAN / "split.csv").read_bytes()).hexdigest()
     assert split_sha == SPLIT_SHA, f"split.csv changed: {split_sha}"
     assert sha == TEST_SHA, f"test ID hash changed: {sha}"
@@ -201,7 +229,7 @@ def main(run_dir):
 
     man = {"seed": SEED, "n_total": len(df), "recodes": rec, "test_ids_sha256": sha, "test_ids_sha256_expected": TEST_SHA,
            "test_ids_hash_ok": sha == TEST_SHA, "split_csv_sha256": split_sha, "split_csv_sha256_expected": SPLIT_SHA,
-           "split_csv_hash_ok": split_sha == SPLIT_SHA, "credit_parquet_columns_unchanged": list(pd.read_parquet(CLEAN / "credit.parquet").columns) == cols_before,
+           "split_csv_hash_ok": split_sha == SPLIT_SHA, "split_guard": guard_status, "credit_parquet_columns_unchanged": list(pd.read_parquet(CLEAN / "credit.parquet").columns) == cols_before,
            "pay_ratio_cap_train_p99": cap, "splits": {
         s: {"n": int(len(g)), "default_rate": round(float(g["default"].mean()), 4)} for s, g in j.groupby("split")}}
     (run / "split_manifest.json").write_text(json.dumps(man, indent=2), encoding="utf-8")
