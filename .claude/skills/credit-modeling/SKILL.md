@@ -46,10 +46,18 @@ shown to a user may name SEX, AGE, EDUCATION, MARRIAGE or anything derived from 
   scorecard path and SHA-256), `model_card.json`, `results_val.csv`.
 
 ## G4 — the one test pass (Step 6, parts 4–7) → `src/run_test.py`, run once
-Before touching any test row it reads `frozen.test_id_sha256` from
-`_workspace/runs/20261218-1407-G1/run_meta.json`, recomputes SHA-256 over the sorted test IDs from
-`data/clean/split.csv` joined by commas, and aborts if they differ. It then appends a line to
-`_workspace/test_access.log` (timestamp, git hash, model SHA-256, `test_id_sha256`) and in one run:
+`src/run_test.py --split {validation,test} --out <folder>`: one code path for both. Models are
+loaded from `models/model.joblib` and `models/scorecard.joblib` (SHA-256 checked against the
+bundle's `scorecard_sha256`); nothing is fitted.
+1. **Rehearsal first** (user rule): `--split validation --out <scratch run folder>`. Same functions,
+   same outputs. It must not read test rows and must not write `test_access.log`. Audited before G4.
+2. **Test run** only after the rehearsal passes and the user says go. Before touching any test row it
+   reads `frozen.test_id_sha256` from `_workspace/runs/20261218-1407-G1/run_meta.json`, recomputes
+   SHA-256 over the sorted test IDs from `data/clean/split.csv` joined by commas, and aborts if they
+   differ.
+3. **Compute everything in memory first; write files only at the end; append one line to
+   `_workspace/test_access.log`** (timestamp, git hash, model SHA-256, scorecard SHA-256,
+   `test_id_sha256`) **only after the computation finished without errors** (user rule). Outputs:
 - **All 4 models** (scorecard / XGBoost × with / without): AUC, KS, Brier, approval rate; baseline
   first in every table; calibration plot (PNG 150 dpi); bootstrap 95% CI (1,000 draws, seed 42) for
   the AUC difference XGBoost − scorecard → `results_test.csv`. Cost-rule cut-off as a sensitivity row.
