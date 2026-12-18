@@ -23,3 +23,6 @@ data/clean/*
 Thumbs.db
 .vscode/
 .idea/
+
+# Harness run folders
+_workspace/

@@ -31,11 +31,26 @@ multi-agent (LangGraph) layer.
    cut-off are fitted on train or validation data only, never on test.
 9. **Trial log.** Every hyperparameter configuration tried is recorded in
    `report/trials_log.csv`.
-10. **Fair explanations.** No explanation shown to a user may name sex, age or marital status
-    (`SEX`, `AGE`, `MARRIAGE`) as a reason.
+10. **Fair explanations.** No explanation shown to a user may name sex, age, education or marital
+    status (`SEX`, `AGE`, `EDUCATION`, `MARRIAGE`, or any column derived from them, such as
+    one-hot or binned versions) as a reason.
 
 ## Layout
 - `data/raw/` — untouched downloads (git-ignored) · `data/clean/` — processed parquet (git-ignored)
 - `notebooks/` — exploration · `src/` — reusable pipeline code · `tests/` — pytest
 - `models/` — saved model artefacts · `app/` — Streamlit + agents (load-only)
 - `figures/` — PNG 150 dpi · `report/` — CSV tables, trials log, write-up
+
+## Harness: P7 credit scoring
+
+**Goal:** producer–reviewer pipeline where every result passes the leakage-auditor before it
+reaches `report/` or `models/`.
+
+**When to use:** to run or redo any P7 gate or deliverable (data, scorecard, XGBoost, test,
+fairness, reasons, agents, app, deploy, report), use the `p7-orchestrator` skill. Answer
+status questions and unrelated edits directly.
+
+**Change log:**
+| Date | Change | Scope | Reason |
+| --- | --- | --- | --- |
+| 2026-12-18 | Initial harness (6 agents, 5 skills, 2 audit rounds max) | all | - |
