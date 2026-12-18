@@ -20,7 +20,11 @@ Inputs: `data/clean/credit.parquet`, `data/clean/split.csv`. Code in `src/`. See
 - Stage `model.joblib` (model + calibrator + cut-off + feature list + scorecard) and `model_card.json` in the run folder.
 
 ## G4 — the one test pass
-One script `src/run_test.py`, run once. It appends a line to `_workspace/test_access.log` (timestamp, git hash, model SHA-256) and computes in a single run:
+One script `src/run_test.py`, run once. Before touching any test row it reads the frozen hash from
+the key `frozen.test_id_sha256` in `_workspace/runs/20261218-1407-G1/run_meta.json` (not the
+manifest's `test_ids_sha256`), recomputes SHA-256 over the sorted test IDs from
+`data/clean/split.csv` joined by commas, and aborts if they differ. It then appends a line to
+`_workspace/test_access.log` (timestamp, git hash, model SHA-256, `test_id_sha256`) and computes in a single run:
 - Baseline vs XGBoost on test: AUC, Gini, KS, Brier, with bootstrap 95% CI (1,000 resamples, seed 42) on the AUC difference → `test_metrics.csv`.
 - Fairness by SEX, AGE band (<30, 30–39, 40–49, 50+), EDUCATION: approval rate, TPR, FPR, AUC, calibration per group; ratios versus the best group → `test_fairness.csv`. Groups are used for measuring only, never as model inputs for decisions shown to users.
 - SHAP reasons for each declined test client: top 3 features with positive contribution to default risk, **excluding SEX, AGE, EDUCATION, MARRIAGE and any column derived from them (one-hot, binned, interactions)**. Map each to a fixed plain-language sentence → `test_reasons.csv`.

@@ -1,0 +1,3 @@
+trial_ids,note
+G2-001..G2-010,"params_json says 'non-protected (20)' features; the true count is 19 (SEX, AGE, EDUCATION, MARRIAGE, ID and default excluded). Rows kept unchanged."
+G2 (before G2-001),"One run crashed in the LogisticRegression constructor (sklearn 1.10 rejects penalty=) before any fit; 0 trials, nothing logged."
