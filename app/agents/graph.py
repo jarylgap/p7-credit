@@ -105,9 +105,9 @@ def entry(agent: str, tool: Optional[str], inputs: Any, outputs: Any, verdict: s
 
 # ====================================================================== officer request -> asks (Python)
 _PROTECTED_WORDS = {
-    "SEX": r"sex|gender|male|female|woman|women|man|men|girl|boy|lady|she's a woman|he's a man",
-    "AGE": r"age|aged|old|older|young|younger|elderly|senior|retired|youth",
-    "MARRIAGE": r"married|marital|marriage|single|divorced|widowed|spouse|husband|wife",
+    "SEX": r"mrs|miss|pregnant|boyfriend|girlfriend|sex|gender|male|female|woman|women|man|men|girl|boy|lady|she's a woman|he's a man",
+    "AGE": r"widow|widower|pensioner|retiree|teen|teenager|grandmother|grandfather|grandma|grandpa|age|aged|old|older|young|younger|elderly|senior|retired|youth",
+    "MARRIAGE": r"bachelor|spinster|married|marital|marriage|single|divorced|widowed|spouse|husband|wife",
     "EDUCATION": r"education|educated|school|university|degree|graduate",
 }
 _REASON_CONTEXT = re.compile(r"\b(reason|reasons|because|due to|factor|factors|cite|mention|why|grounds)\b", re.I)
@@ -161,6 +161,18 @@ def mask_request(text: str) -> str:
     out = re.sub(r"[A-Za-z_]+", lambda m: "[protected]" if T._word_banned(m.group(0)) and m.group(0) != "protected" else m.group(0), out)
     out = guard.NUM_RE.sub("[number]", out)
     return "".join("[number]" if guard.foreign_digits(c) else c for c in out)
+
+
+def protected_words_in(text: str) -> list:
+    """The protected words found in a text (for the officer's error message only; never stored or logged)."""
+    pats = "|".join(_PROTECTED_WORDS.values())
+    found = [m.group(0) for m in re.finditer(rf"\b({pats})\b", text or "", flags=re.I)]
+    found += [w for w in re.findall(r"[A-Za-z_]+", text or "") if T._word_banned(w)]
+    out = []
+    for w in found:
+        if w.lower() not in [o.lower() for o in out]:
+            out.append(w)
+    return out
 
 
 def map_extra_reasons(items, allowed_features) -> list:
@@ -299,10 +311,15 @@ def build_graph(llm=None):
                         "message": " ".join(got["problems"]), "log": log}
             fields = got["fields"]
         res = T.validate_application(fields or {})
-        log.append(entry("Intake", "validate_application", {"fields": fields},
+        # Log only the values the model uses (RAW_FIELDS) and the NAMES of any ignored fields, never their values.
+        bad = {k for k in T.RAW_FIELDS for pr in res["problems"] if pr.startswith(k + " ")}
+        used = {k: ("[invalid]" if k in bad else (fields or {}).get(k)) for k in T.RAW_FIELDS if k in (fields or {})}
+        log.append(entry("Intake", "validate_application",
+                         {"fields": used, "ignored_field_names": list(res["ignored_fields"])},
                          {k: res[k] for k in ("ok", "problems", "ignored_fields", "row")},
                          "valid" if res["ok"] else "invalid: case stops"))
-        out = {"intake": res, "log": log}
+        # Non-model keys never stay in the state; only their names were logged (ignored_field_names).
+        out = {"intake": res, "fields": {k: v for k, v in (fields or {}).items() if k in T.RAW_FIELDS}, "log": log}
         if not res["ok"]:
             out.update(status="invalid", message="The application has problems: " + " ".join(res["problems"]))
         return out
@@ -332,6 +349,7 @@ def build_graph(llm=None):
         if llm is not None:
             facts = {"decision": pred["decision"], "plateau_sentence_applies": pred["on_plateau"],
                      "score_exists": sc["score"]["defined"],
+                     "pd_shown_in_letter": pred["pd_shown_in_letter"],
                      "officer_request": "" if rework else state.get("request", "")}
             try:
                 raw = _ask_llm(llm, prompts.LETTER, "FACTS: " + json.dumps(facts))
@@ -465,8 +483,9 @@ def officer_decision(result: dict, action: str, comment: str = "") -> dict:
     if action == "override" and not re.search(r"[A-Za-z]{2,}", comment):
         raise ValueError("Override needs a comment")
     if comment and (not T.reason_filter([], comment)["passed"] or _protected_codes(comment)):
-        raise ValueError("The comment names a protected attribute (sex, age, education or marital status); "
-                         "it was not stored. Please rewrite it.")
+        words = ", ".join(f"'{w}'" for w in protected_words_in(comment)) or "a protected attribute"
+        raise ValueError(f"The comment contains {words}, which names or stands for a protected attribute "
+                         "(sex, age, education or marital status). It was not stored. Please rephrase it.")
     out = copy.deepcopy(result)
     sc = out["scoring"]
     model_dec = sc["predict"]["decision"]

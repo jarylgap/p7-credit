@@ -365,3 +365,103 @@ def test_decision_c_protected_comment_refused_and_not_stored(comment):
     with pytest.raises(ValueError, match="protected attribute"):
         G.officer_decision(r, "override", comment)
     assert json.dumps(r, default=str) == before and "final" not in r
+
+
+# ---- G6 fixes (G5 audit warnings, user-approved)
+@needs_app_data
+def test_g6_intake_logs_only_model_inputs_and_names_of_ignored_fields():
+    fields = T.get_validation_client(19298)["fields"]
+    fields.update({"SEX": 2, "AGE": 41, "EDUCATION": 1, "MARRIAGE": 1, "comment": "xyz"})
+    r = G.run_case("Score", fields=fields, llm=None)
+    e = next(x for x in r["log"] if x["tool"] == "validate_application")
+    assert set(e["inputs"]["fields"]) <= set(T.RAW_FIELDS)
+    assert set(e["inputs"]["ignored_field_names"]) == {"SEX", "AGE", "EDUCATION", "MARRIAGE", "comment"}
+    body = json.dumps(e, default=str)
+    assert '"SEX": 2' not in body and "41" not in guard.numbers_in(body) and "xyz" not in body
+
+
+def test_g6_prompt_and_facts_cover_pd_hidden():
+    from app.agents import prompts
+    assert "pd_shown_in_letter" in prompts.LETTER and "leave out PD_INFO" in prompts.LETTER
+
+
+@needs_app_data
+def test_g6_facts_sent_to_the_model_carry_pd_shown_in_letter():
+    seen = []
+
+    class Spy:
+        def invoke(self, msgs):
+            seen.append(msgs[-1].content)
+            return type("M", (), {"content": '{"order": ["GREETING", "DECISION_APPROVE", "CLOSING"], "extra_reasons": []}'})()
+
+    G.run_case("Score", client_id=2033, llm=Spy())
+    facts = [s for s in seen if s.startswith("FACTS")]
+    assert facts and '"pd_shown_in_letter": false' in facts[0]
+
+
+@needs_app_data
+@pytest.mark.parametrize("action", ["approve", "override"])
+def test_g6_comment_check_on_both_actions_names_the_word(action):
+    r = G.run_case("Score", client_id=19298, llm=None)
+    with pytest.raises(ValueError, match="'single'"):
+        G.officer_decision(r, action, "Applicant is single so risky")
+    assert "final" not in r and "single" not in json.dumps(r, default=str).lower()
+
+
+# ---- G6 audit warnings (user-approved fixes)
+PROXY_WORDS = ["widow", "widower", "pensioner", "retiree", "teen", "teenager", "bachelor", "spinster", "mrs", "miss",
+               "grandmother", "grandfather", "grandma", "grandpa", "pregnant", "boyfriend", "girlfriend", "husband", "wife"]
+
+
+@pytest.mark.parametrize("w", PROXY_WORDS)
+def test_g6w_proxy_word_blocked_in_tools_and_comment(w):
+    assert T._word_banned(w) and T._word_banned(w.upper())
+    assert G._protected_codes(f"The {w} applied") and G.protected_words_in(f"The {w} applied")
+    assert not T.reason_filter([], f"the {w} case")["passed"]
+
+
+@needs_app_data
+@pytest.mark.parametrize("w", ["widow", "teen", "miss", "grandpa", "wife"])
+def test_g6w_proxy_word_refused_in_comment(w):
+    r = G.run_case("Score", client_id=19298, llm=None)
+    for action in ("approve", "override"):
+        with pytest.raises(ValueError, match=f"(?i)'{w}'"):
+            G.officer_decision(r, action, f"Note: {w} on file")
+
+
+@pytest.mark.parametrize("text", ["missed payment", "mission statement", "Missed two payments", "teenth", "pensions",
+                                  "Recent missed payment reported by the branch."])
+def test_g6w_ordinary_words_still_pass(text):
+    assert T.reason_filter([], text)["passed"]
+    assert not G._protected_codes(text) and not G.protected_words_in(text)
+
+
+@needs_app_data
+def test_g6w_intake_log_shows_invalid_values_as_invalid():
+    fields = T.get_validation_client(19298)["fields"]
+    fields["LIMIT_BAL"] = "female 72"
+    r = G.run_case("Score", fields=fields, llm=None)
+    e = next(x for x in r["log"] if x["tool"] == "validate_application")
+    assert e["inputs"]["fields"]["LIMIT_BAL"] == "[invalid]"
+    body = json.dumps(r["log"], default=str)
+    assert "female" not in body and "72" not in guard.numbers_in(body)
+    assert any("LIMIT_BAL" in p for p in e["outputs"]["problems"])
+
+
+@needs_app_data
+def test_g6w_state_drops_non_model_fields_after_intake():
+    fields = T.get_validation_client(19298)["fields"]
+    fields.update({"AGE": 41, "SEX": 2, "MARRIAGE": 1, "note": "x"})
+    r = G.run_case("Score", fields=fields, llm=None)
+    assert set(r["fields"]) <= set(T.RAW_FIELDS)
+    assert not ({"AGE", "SEX", "MARRIAGE", "note", "ID"} & set(r["fields"]))
+    e = next(x for x in r["log"] if x["tool"] == "validate_application")
+    assert set(e["inputs"]["ignored_field_names"]) == {"AGE", "SEX", "MARRIAGE", "note"}
+
+
+def test_g6w_pytest_ini_and_no_key_like_strings():
+    root = Path(__file__).resolve().parents[1]
+    assert "testpaths = tests" in (root / "pytest.ini").read_text()
+    for p in [*root.glob("tests/*.py"), *root.glob("app/**/*.py")]:
+        if True:
+            assert "sk-" + "ant" not in p.read_text(encoding="utf-8"), p

@@ -41,7 +41,9 @@ PROTECTED_FIELDS = ["SEX", "AGE", "age_band", "EDUCATION", "MARRIAGE"]
 PAY_CODES = set(range(-2, 10))  # data dictionary: -2, -1, 0, 1..9
 
 # Words in letter text that name or stand for a protected attribute (besides src.reasons.is_banned).
-BANNED_WORDS = {"sex", "gender", "male", "female", "man", "men", "woman", "women", "husband", "wife",
+BANNED_WORDS = {"widow", "widower", "pensioner", "retiree", "teen", "teenager", "bachelor", "spinster",
+                "mrs", "miss", "grandmother", "grandfather", "grandma", "grandpa", "pregnant", "boyfriend",
+                "girlfriend", "sex", "gender", "male", "female", "man", "men", "woman", "women", "husband", "wife",
                 "age", "aged", "old", "older", "young", "younger", "elderly", "senior", "youth",
                 "married", "marital", "marriage", "single", "divorced", "widowed", "spouse",
                 "education", "educated", "school", "university", "graduate", "degree"}

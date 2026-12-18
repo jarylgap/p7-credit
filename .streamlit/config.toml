@@ -1,0 +1,11 @@
+# Theme and server settings only. No secrets here: the API key goes in the host's secrets
+# (or a local .env that git ignores).
+[theme]
+base = "light"
+primaryColor = "#1f4e79"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+runOnSave = false
