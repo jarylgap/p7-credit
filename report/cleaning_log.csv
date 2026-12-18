@@ -1,0 +1,19 @@
+step,column,rule,rows_affected
+download,all,fetch_ucirepo(id=350); raw saved to data/raw (parquet + meta json),30000
+column rename,"X1..X23, Y",X* -> documented UCI names; Y -> default; readable_name map in dictionary + credit_readable.parquet,24
+recode,EDUCATION,0 -> 4 (other),14
+recode,EDUCATION,5 -> 4 (other),280
+recode,EDUCATION,6 -> 4 (other),51
+recode,MARRIAGE,0 -> 3 (other),54
+keep,"PAY_0,PAY_2..PAY_6","-2 and 0 kept as categories, not errors",25939
+check,all,missing values check: total NaN cells,0
+check,ID,duplicate ID check,0
+feature,util_latest,BILL_AMT1/LIMIT_BAL,30000
+feature,util_avg_6m,mean(BILL_AMT1..6)/LIMIT_BAL,30000
+feature,pay_ratio,"sum(PAY_AMT1..6)/max(sum(BILL_AMT1..6),1); zero/negative bill total -> denominator 1",1071
+cap,pay_ratio,"clipped above at train 99th percentile = 5.888456 (fitted on 18,000 train rows only)",329
+feature,n_months_delayed,"count(PAY_0,PAY_2..6 >= 1)",30000
+feature,worst_delay,"max(PAY_0,PAY_2..6) clipped at 0 below",30000
+feature,bill_trend,OLS slope BILL_AMT6..1 over months 1..6 / LIMIT_BAL,30000
+table,protected,"SEX, AGE, age_band(20s=<=29,30s,40s,50+), EDUCATION, MARRIAGE in protected.parquet",30000
+split,split,"stratified 60/20/20 on default, random_state=42; split.csv unchanged (sha256 verified)",30000

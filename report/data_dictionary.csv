@@ -1,26 +1,32 @@
-column,type,meaning,allowed_values,recodes,protected
-ID,int,Row key (original UCI ID),unique 1..30000,,False
-LIMIT_BAL,int,Credit limit in NT dollars (incl. family credit),>0,,False
-SEX,int,Gender,"1=male, 2=female",,True
-EDUCATION,int,Education,"1=graduate school, 2=university, 3=high school, 4=other","0,5,6 -> 4 (undocumented codes)",True
-MARRIAGE,int,Marital status,"1=married, 2=single, 3=other",0 -> 3 (undocumented code),True
-AGE,int,Age in years,21..79,,True
-PAY_0,int,Repayment status Sep 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
-PAY_2,int,Repayment status Aug 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
-PAY_3,int,Repayment status Jul 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
-PAY_4,int,Repayment status Jun 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
-PAY_5,int,Repayment status May 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
-PAY_6,int,Repayment status Apr 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months delay (categories, kept)",,False
-BILL_AMT1,int,Bill statement amount Sep 2005 (NT$),any int (negatives = credit balance),,False
-BILL_AMT2,int,Bill statement amount Aug 2005 (NT$),any int (negatives = credit balance),,False
-BILL_AMT3,int,Bill statement amount Jul 2005 (NT$),any int (negatives = credit balance),,False
-BILL_AMT4,int,Bill statement amount Jun 2005 (NT$),any int (negatives = credit balance),,False
-BILL_AMT5,int,Bill statement amount May 2005 (NT$),any int (negatives = credit balance),,False
-BILL_AMT6,int,Bill statement amount Apr 2005 (NT$),any int (negatives = credit balance),,False
-PAY_AMT1,int,Amount paid Sep 2005 (NT$),>=0,,False
-PAY_AMT2,int,Amount paid Aug 2005 (NT$),>=0,,False
-PAY_AMT3,int,Amount paid Jul 2005 (NT$),>=0,,False
-PAY_AMT4,int,Amount paid Jun 2005 (NT$),>=0,,False
-PAY_AMT5,int,Amount paid May 2005 (NT$),>=0,,False
-PAY_AMT6,int,Amount paid Apr 2005 (NT$),>=0,,False
-default,int,Label: default payment next month (Oct 2005),0/1,renamed from Y,False
+column,readable_name,type,meaning,allowed_values,recodes,protected
+ID,client_id,int,"Row key (original UCI ID). Protected attributes (SEX, AGE, age_band, EDUCATION, MARRIAGE) live in data/clean/protected.parquet; models must read protected values only from that table, for fairness measurement",unique 1..30000,,False
+LIMIT_BAL,credit_limit_ntd,int,Credit limit in NT dollars (incl. family credit),>0,,False
+SEX,sex,int,Gender,"1=male, 2=female",,True
+EDUCATION,education,int,Education,"1=graduate school, 2=university, 3=high school, 4=other","0,5,6 -> 4 (undocumented codes)",True
+MARRIAGE,marital_status,int,Marital status,"1=married, 2=single, 3=other",0 -> 3 (undocumented code),True
+AGE,age_years,int,Age in years,21..79,,True
+default,default_next_month,int,Label: default payment next month (Oct 2005),0/1,renamed from Y,False
+PAY_0,repay_status_sep_2005,int,Repayment status Sep 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months of payment delay (1=one month ... 9=nine months or more; observed max 8); codes kept as categories",,False
+PAY_2,repay_status_aug_2005,int,Repayment status Aug 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months of payment delay (1=one month ... 9=nine months or more; observed max 8); codes kept as categories",,False
+PAY_3,repay_status_jul_2005,int,Repayment status Jul 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months of payment delay (1=one month ... 9=nine months or more; observed max 8); codes kept as categories",,False
+PAY_4,repay_status_jun_2005,int,Repayment status Jun 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months of payment delay (1=one month ... 9=nine months or more; observed max 8); codes kept as categories",,False
+PAY_5,repay_status_may_2005,int,Repayment status May 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months of payment delay (1=one month ... 9=nine months or more; observed max 8); codes kept as categories",,False
+PAY_6,repay_status_apr_2005,int,Repayment status Apr 2005,"-2=no consumption, -1=paid in full, 0=revolving credit, 1..9=months of payment delay (1=one month ... 9=nine months or more; observed max 8); codes kept as categories",,False
+BILL_AMT1,bill_amount_sep_2005,int,Bill statement amount Sep 2005 (NT$),any int (negatives = credit balance),,False
+PAY_AMT1,payment_amount_sep_2005,int,Amount paid Sep 2005 (NT$),>=0,,False
+BILL_AMT2,bill_amount_aug_2005,int,Bill statement amount Aug 2005 (NT$),any int (negatives = credit balance),,False
+PAY_AMT2,payment_amount_aug_2005,int,Amount paid Aug 2005 (NT$),>=0,,False
+BILL_AMT3,bill_amount_jul_2005,int,Bill statement amount Jul 2005 (NT$),any int (negatives = credit balance),,False
+PAY_AMT3,payment_amount_jul_2005,int,Amount paid Jul 2005 (NT$),>=0,,False
+BILL_AMT4,bill_amount_jun_2005,int,Bill statement amount Jun 2005 (NT$),any int (negatives = credit balance),,False
+PAY_AMT4,payment_amount_jun_2005,int,Amount paid Jun 2005 (NT$),>=0,,False
+BILL_AMT5,bill_amount_may_2005,int,Bill statement amount May 2005 (NT$),any int (negatives = credit balance),,False
+PAY_AMT5,payment_amount_may_2005,int,Amount paid May 2005 (NT$),>=0,,False
+BILL_AMT6,bill_amount_apr_2005,int,Bill statement amount Apr 2005 (NT$),any int (negatives = credit balance),,False
+PAY_AMT6,payment_amount_apr_2005,int,Amount paid Apr 2005 (NT$),>=0,,False
+util_latest,util_latest,float,Engineered from the same client's own Apr-Sep 2005 values only. BILL_AMT1 / LIMIT_BAL,float; negative if credit balance,,False
+util_avg_6m,util_avg_6m,float,Engineered from the same client's own Apr-Sep 2005 values only. mean(BILL_AMT1..6) / LIMIT_BAL,float,,False
+pay_ratio,pay_ratio,float,"Engineered from the same client's own Apr-Sep 2005 values only. sum(PAY_AMT1..6) / max(sum(BILL_AMT1..6), 1). Rule: if the 6-month bill total is zero or negative the denominator is 1, so the ratio equals total payments in NT$. Capped above at the TRAIN 99th percentile (see cleaning_log.csv)",float >=0,,False
+n_months_delayed,n_months_delayed,int,"Engineered from the same client's own Apr-Sep 2005 values only. count of PAY_0,PAY_2..PAY_6 >= 1",int 0..6,,False
+worst_delay,worst_delay,int,"Engineered from the same client's own Apr-Sep 2005 values only. max(PAY_0,PAY_2..PAY_6) clipped at 0 below",int 0..8,,False
+bill_trend,bill_trend,float,Engineered from the same client's own Apr-Sep 2005 values only. OLS slope of BILL_AMT6..BILL_AMT1 over months 1..6 (oldest to newest) / LIMIT_BAL; positive = bills rising,float,,False

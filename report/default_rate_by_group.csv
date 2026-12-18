@@ -1,0 +1,12 @@
+group_var,group,n,defaults,default_rate,rows_used
+overall,all,18000,3982,0.2212,train
+SEX,1 male,7179,1753,0.2442,train
+SEX,2 female,10821,2229,0.206,train
+EDUCATION,1 graduate school,6338,1227,0.1936,train
+EDUCATION,2 university,8438,2020,0.2394,train
+EDUCATION,3 high school,2928,717,0.2449,train
+EDUCATION,4 other,296,18,0.0608,train
+age_band,20s,5760,1327,0.2304,train
+age_band,30s,6794,1391,0.2047,train
+age_band,40s,3865,868,0.2246,train
+age_band,50+,1581,396,0.2505,train
