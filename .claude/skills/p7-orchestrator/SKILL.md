@@ -25,6 +25,11 @@ description: Runs the P7 credit-scoring harness - data, WoE scorecard, calibrate
    **At most 2 audit rounds.** If still not PASS, stop and bring the findings to the user.
 4. Write `run_meta.json`: gate, round, agents, verdict, files promoted, SHA-256 of the promoted files.
 
+## User-specified rules
+Producers never change a rule the user specified (thresholds, selection or calibration rules,
+bins, file names). They propose the change and stop; the orchestrator asks the user. Every
+producer prompt says so.
+
 ## Stop points (ask the user)
 - Before G4 runs (the test set is opened once).
 - After the `app/agents.md` draft in G5.

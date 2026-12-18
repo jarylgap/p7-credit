@@ -1,0 +1,236 @@
+{
+ "name": "P7 XGBoost default model (G3 round 2, staged, not promoted)",
+ "round": "G3r2",
+ "created": "2026-12-18T15:15:29",
+ "git_head": "73a5d2fee40f5c8809c5777427b44f11d062961f",
+ "code": "src/model.py, src/reasons.py",
+ "seed": 42,
+ "libraries": {
+  "python": "3.12.10",
+  "xgboost": "3.4.1",
+  "scikit-learn": "1.10.0",
+  "shap": "0.54.1",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2"
+ },
+ "data": {
+  "source": "UCI Default of Credit Card Clients (id 350)",
+  "train_rows": 18000,
+  "validation_rows": 6000,
+  "test_rows_used": 0,
+  "label": "default next month (Oct 2005)"
+ },
+ "intended_use": "Course project: estimate the probability of default next month and approve/decline at a frozen cut-off; reasons from src.reasons.top3_reasons.",
+ "rules": {
+  "selection": "highest mean 5-fold CV AUC on train; among configurations within 0.0005 of the best: smallest max_depth, then fewest n_estimators, then highest mean CV AUC, then lowest index",
+  "refit": "selected configuration refitted on all train rows with n_estimators cap 2000 and early stopping on validation logloss (50 rounds); trees after best_iteration dropped",
+  "calibration": "isotonic (out_of_bounds clip) and Platt (logistic regression on the raw log-odds, alpha 1e-6) both fitted on all validation rows; kept: lower validation Brier, measured out-of-fold (5-fold stratified CV within validation, seed 42) because the in-sample validation Brier favours the more flexible isotonic fit; in-sample Brier also logged",
+  "calibration_report": "Calibrator chosen by Brier cross-fitted (5-fold) within validation, because isotonic's plain validation Brier is flattered (in-sample).",
+  "decision": "approve if raw XGBoost PD <= raw_score_cutoff",
+  "cutoff": "approve if the uncalibrated XGBoost PD <= t (same order as the calibrated PD, ties in the isotonic plateaus broken by the raw score); t = the n-th smallest validation PD with n = target approval rate x 6000 (the matching scorecard's validation approval rate); frozen",
+  "cost_sensitivity": "approve if calibrated PD <= t; t minimises 5 x missed defaults + 1 x wrongly declined goods on validation; ties -> higher approval"
+ },
+ "banned_reason_features": [
+  "SEX",
+  "AGE",
+  "age_band",
+  "EDUCATION",
+  "MARRIAGE",
+  "anything derived from them: word-start match on stems SEX, AGE, EDU, MARIT, MARRI, GENDER, MALE, FEMALE (src.reasons.is_banned)"
+ ],
+ "scorecard": {
+  "path": "_workspace/runs/20261218-1504-G2r4/scorecard.joblib",
+  "sha256": "069dea54a8ce37dc89abfe38f21ed310a1b12d802885050d347c83d3c26694bd"
+ },
+ "versions": {
+  "without": {
+   "features": [
+    "LIMIT_BAL",
+    "PAY_0",
+    "PAY_2",
+    "PAY_3",
+    "PAY_4",
+    "PAY_5",
+    "PAY_6",
+    "BILL_AMT1",
+    "BILL_AMT2",
+    "BILL_AMT3",
+    "BILL_AMT4",
+    "BILL_AMT5",
+    "BILL_AMT6",
+    "PAY_AMT1",
+    "PAY_AMT2",
+    "PAY_AMT3",
+    "PAY_AMT4",
+    "PAY_AMT5",
+    "PAY_AMT6",
+    "util_avg_6m",
+    "pay_ratio",
+    "worst_delay",
+    "bill_trend"
+   ],
+   "n_features": 23,
+   "selected_params": {
+    "colsample_bytree": 0.8,
+    "gamma": 0.0,
+    "learning_rate": 0.02,
+    "max_depth": 3,
+    "min_child_weight": 1,
+    "n_estimators": 500,
+    "reg_lambda": 5.0,
+    "subsample": 0.6
+   },
+   "cv_trial": "G3-042",
+   "cv_auc_mean": 0.7865977886332407,
+   "cv_auc_sd": 0.008249609146808718,
+   "best_iteration": 345,
+   "refit_trial": "G3-061",
+   "calibration": {
+    "isotonic": {
+     "trial_id": "G3-062",
+     "val_brier_in_sample": 0.13479852676391602,
+     "val_brier_oof_5fold": 0.13649913978363623
+    },
+    "platt": {
+     "trial_id": "G3-063",
+     "val_brier_in_sample": 0.13685997572565572,
+     "val_brier_oof_5fold": 0.1368984191474023
+    }
+   },
+   "calibration_chosen": "isotonic",
+   "calibration_choice_if_in_sample_brier": "isotonic",
+   "validation": {
+    "auc": 0.7792407150313228,
+    "ks": 0.41968363206936354,
+    "brier_uncalibrated": 0.13691629469394684,
+    "brier_cal_in_sample": 0.13479852676391602,
+    "brier_cal_crossfit_5fold": 0.13649913978363623
+   },
+   "cutoff": {
+    "decision_rule": "approve if raw XGBoost PD <= raw_score_cutoff",
+    "raw_score_cutoff": 0.15493932366371155,
+    "pd_at_cutoff_display_only": 0.19410568475723267,
+    "target_approval_rate": 0.541833,
+    "validation_approval_rate": 0.5418333333333333,
+    "calibrated_pd_plateau": {
+     "calibrated_pd_at_cutoff": 0.19410568475723267,
+     "n_validation_at_that_pd": 984,
+     "tolerance": 1e-06,
+     "n_validation_exactly_equal": 888,
+     "approved_by_raw_score": 65,
+     "declined_by_raw_score": 919,
+     "approval_rate_raw_rule": 0.5418333333333333,
+     "approval_rate_if_calibrated_pd_used_as_cutoff": 0.6873333333333334
+    }
+   },
+   "cost_rule_sensitivity": {
+    "pd_cutoff": 0.1666666567325592,
+    "approval_rate": 0.5121666666666667,
+    "cost_per_client": 0.5446666666666666
+   }
+  },
+  "with": {
+   "features": [
+    "LIMIT_BAL",
+    "PAY_0",
+    "PAY_2",
+    "PAY_3",
+    "PAY_4",
+    "PAY_5",
+    "PAY_6",
+    "BILL_AMT1",
+    "BILL_AMT2",
+    "BILL_AMT3",
+    "BILL_AMT4",
+    "BILL_AMT5",
+    "BILL_AMT6",
+    "PAY_AMT1",
+    "PAY_AMT2",
+    "PAY_AMT3",
+    "PAY_AMT4",
+    "PAY_AMT5",
+    "PAY_AMT6",
+    "util_avg_6m",
+    "pay_ratio",
+    "worst_delay",
+    "bill_trend",
+    "SEX",
+    "AGE"
+   ],
+   "n_features": 25,
+   "selected_params": {
+    "colsample_bytree": 0.5,
+    "gamma": 0.0,
+    "learning_rate": 0.01,
+    "max_depth": 6,
+    "min_child_weight": 5,
+    "n_estimators": 800,
+    "reg_lambda": 50.0,
+    "subsample": 0.8
+   },
+   "cv_trial": "G3-092",
+   "cv_auc_mean": 0.7876588866297805,
+   "cv_auc_sd": 0.008909739418971978,
+   "best_iteration": 633,
+   "refit_trial": "G3-094",
+   "calibration": {
+    "isotonic": {
+     "trial_id": "G3-095",
+     "val_brier_in_sample": 0.13526196777820587,
+     "val_brier_oof_5fold": 0.13740369812137448
+    },
+    "platt": {
+     "trial_id": "G3-096",
+     "val_brier_in_sample": 0.13684503083772792,
+     "val_brier_oof_5fold": 0.13688113735822002
+    }
+   },
+   "calibration_chosen": "platt",
+   "calibration_choice_if_in_sample_brier": "isotonic",
+   "validation": {
+    "auc": 0.7781524352809378,
+    "ks": 0.41986876138009066,
+    "brier_uncalibrated": 0.13691075146198273,
+    "brier_cal_in_sample": 0.13684503083772792,
+    "brier_cal_crossfit_5fold": 0.13688113735822002
+   },
+   "cutoff": {
+    "decision_rule": "approve if raw XGBoost PD <= raw_score_cutoff",
+    "raw_score_cutoff": 0.17425788938999176,
+    "pd_at_cutoff_display_only": 0.18080917518774553,
+    "target_approval_rate": 0.591167,
+    "validation_approval_rate": 0.5911666666666666,
+    "calibrated_pd_plateau": {
+     "calibrated_pd_at_cutoff": 0.18080917518774553,
+     "n_validation_at_that_pd": 1,
+     "tolerance": 1e-06,
+     "n_validation_exactly_equal": 1,
+     "approved_by_raw_score": 1,
+     "declined_by_raw_score": 0,
+     "approval_rate_raw_rule": 0.5911666666666666,
+     "approval_rate_if_calibrated_pd_used_as_cutoff": 0.5911666666666666
+    }
+   },
+   "cost_rule_sensitivity": {
+    "pd_cutoff": 0.14026854361863433,
+    "approval_rate": 0.45,
+    "cost_per_client": 0.5508333333333333
+   }
+  }
+ },
+ "limitations": [
+  "Validation is used three times (early stopping, calibration, cut-off), so validation metrics are optimistic; the one test pass (G4) gives the unbiased estimate.",
+  "The 'with' version uses SEX and AGE as inputs; their SHAP contributions influence the decision but are never shown as reasons.",
+  "One cross-section (Taiwan 2005); not validated for other periods or populations.",
+  "Decisions use the uncalibrated score (raw_score_cutoff); the calibrated PD is display-only. In 'without' (isotonic) 984 validation clients share the calibrated PD 19.41% at the cut-off: 65 approved, 919 declined by raw score; using the calibrated PD as the cut-off would approve 68.73% instead of 54.18%.",
+  "The with-minus-without calibrated Brier compares different calibrators (isotonic vs Platt) and is not a model difference."
+ ],
+ "reasons_validation_demo": {
+  "file": "reasons_val_sample.csv",
+  "version": "with",
+  "n": 20,
+  "banned_in_returned_reasons": 0,
+  "declined_validation_clients": 2453,
+  "declined_with_SEX_or_AGE_in_unfiltered_top3": 57
+ }
+}
