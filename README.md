@@ -5,6 +5,8 @@ Financial machine learning course project. Predicts next-month default (October 
 ([UCI dataset 350](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients)),
 and serves the model in a Streamlit web app with a multi-agent explanation layer.
 
+**Deployed app:** https://p7-credit-k6mrysrvnbmvqigdapmwvo.streamlit.app/
+
 ## Setup (Windows)
 
 ```powershell

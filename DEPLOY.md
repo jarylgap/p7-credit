@@ -1,4 +1,6 @@
-# Deploy checklist (Streamlit Community Cloud). Prepared in G6; NOT deployed.
+# Deploy checklist (Streamlit Community Cloud)
+
+**Deployed 2026-12-18:** https://p7-credit-k6mrysrvnbmvqigdapmwvo.streamlit.app/ (from commit 0969a50).
 
 Deploying publishes the app. The user does steps 1 to 7 at share.streamlit.io after giving the go-ahead.
 
