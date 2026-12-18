@@ -10,9 +10,9 @@ description: Runs the P7 credit-scoring harness - data, WoE scorecard, calibrate
 | Gate | Producer | Promoted after PASS |
 |---|---|---|
 | G1 data | data-engineer | `report/data_dictionary.csv`, split frozen |
-| G2 baseline | ml-modeler | `report/baseline_val.csv` |
-| G3 XGBoost | ml-modeler | `models/model.joblib`, `report/trials_log.csv` |
-| G4 test (once) | ml-modeler | `report/test_metrics.csv`, `test_fairness.csv`, `test_reasons.csv` |
+| G2 scorecard | ml-modeler | `report/results_baseline_val.csv`, `iv_table.csv`, `scorecard_points.csv`, `trials_log.csv` |
+| G3 XGBoost | ml-modeler | `models/model.joblib`, `report/results_val.csv`, `trials_log.csv` |
+| G4 test (once) | ml-modeler | `report/results_test.csv`, `fairness_table.csv`, `example_decisions.csv`, figures |
 | G5 agents | agent-engineer | `app/agents/` (after user approves `app/agents.md`) |
 | G6 app | app-builder | app ready; deploy only after user says go |
 | G7 report | report-writer | `report/report.md`, `figures/*.png` |

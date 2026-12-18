@@ -1,0 +1,6 @@
+topic,note
+util_latest dropped,"util_latest is removed from both versions in this round. In round 3 its fitted coefficient on WoE was +0.125, the opposite of the expected (negative) sign, while util_avg_6m had -0.389; the two utilisation measures compete for the same information, so util_avg_6m is kept and util_latest dropped."
+SEX and AGE: IV exemption,"On train, SEX has IV 0.012 and AGE has IV 0.014, both below the 0.02 threshold. They are exempt from the IV filter in the 'with' version only, so that a with/without comparison exists; the 'without' version is filtered as before."
+util_avg_6m special bin,"The util_avg_6m <= 0 special bin holds 625 of 18000 train rows (3.5%), below the 5% minimum bin size; it is kept because the Step 5 spec requires a separate bin for zero or negative utilisation (train default rate in the bin 32.2%)."
+PAY_0 binning,"Monotone binning puts PAY_0 = -1 (paid in full) and PAY_0 = 0 (revolving credit) in the same bin (67.7% of train, default rate 13.9%), so the scorecard gives them equal points."
+BILL_AMT1-6 dropped,"BILL_AMT1 to BILL_AMT6 are dropped in both versions for IV < 0.02 (train IV: BILL_AMT1 0.0065, BILL_AMT2 0.0056, BILL_AMT3 0.0048, BILL_AMT4 0.0035, BILL_AMT5 0.0036, BILL_AMT6 0.0066)."
