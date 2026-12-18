@@ -1,0 +1,7 @@
+split,model,version,row_type,n,cutoff_rule,approval_rate,n_approved,default_rate_approved,missed_defaults,rejected_good_clients,cost_5to1,cost_per_client_5to1,cost_weights
+test,woe_scorecard (baseline),without,main,6000,"approve if scorecard PD <= pd_cutoff (frozen, cost 5:1 on validation in G2)",0.5375,3225,0.10387596899224806,335,1783,3458,0.5763333333333334,missed default 5 : rejected good client 1
+test,woe_scorecard (baseline),with,main,6000,"approve if scorecard PD <= pd_cutoff (frozen, cost 5:1 on validation in G2)",0.5781666666666667,3469,0.10550590948400115,366,1570,3400,0.5666666666666667,missed default 5 : rejected good client 1
+test,xgboost,without,main,6000,approve if raw XGBoost PD <= raw_score_cutoff (frozen; approval rate = scorecard's on validation),0.537,3222,0.09248913718187461,298,1749,3239,0.5398333333333334,missed default 5 : rejected good client 1
+test,xgboost,with,main,6000,approve if raw XGBoost PD <= raw_score_cutoff (frozen; approval rate = scorecard's on validation),0.5891666666666666,3535,0.09674681753889675,342,1480,3190,0.5316666666666666,missed default 5 : rejected good client 1
+test,xgboost,without,sensitivity,6000,calibrated PD <= frozen cost-rule 5:1 cut-off (sensitivity),0.5108333333333334,3065,0.08841761827079934,271,1879,3234,0.539,missed default 5 : rejected good client 1
+test,xgboost,with,sensitivity,6000,calibrated PD <= frozen cost-rule 5:1 cut-off (sensitivity),0.4495,2697,0.07675194660734148,207,2183,3218,0.5363333333333333,missed default 5 : rejected good client 1

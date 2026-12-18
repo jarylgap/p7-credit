@@ -1,0 +1,9 @@
+topic,caution
+AUC claim,"Supported: XGBoost test AUC exceeds the scorecard in both versions; paired bootstrap 95% CI excludes 0 (without +0.0194 [0.0135, 0.0250]; with +0.0206 [0.0138, 0.0273]). Cite with the CI."
+with vs without,"Report only as measured (AUC +0.0009 scorecard, +0.0022 XGBoost); no CI; do not call either version better."
+cost and missed defaults,"Differences across versions reflect different approval rates (+4.07 points scorecard, +5.22 points XGBoost), not the model; expected-loss differences have no CI."
+approval drift,"Test approval rates moved from the validation targets: 54.18% became 53.75% (scorecard) / 53.70% (XGBoost); 59.12% became 57.82% / 58.92%."
+isotonic plateau (test),"952 'without' test clients have calibrated PD 19.41% (42 approved, 910 declined by raw score); a calibrated-PD cut-off would approve 68.0%. Decisions use the raw score."
+fairness reference group,"Lead with the n>=300 gap columns and name the reference group; '4 other' education (n=95) is small-n; no gap has a CI, so call none significant."
+'with' model reasons,"The 'with' model's score uses SEX and AGE (mean |SHAP| 0.016 and 0.040 among declined) although they are never shown as reasons; disclose if 'with' is ever shown to users. The chosen model is 'without'."
+code hashes,"Logged code hashes are of the CRLF working copies (core.autocrlf=true); committed blobs hash to c831bc21... (run_test.py) and 3d6eff47... (reasons.py)."
